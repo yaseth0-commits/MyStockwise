@@ -46,8 +46,8 @@
   .input-section{background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:16px 18px;margin-bottom:18px}
   .input-label{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
   .input-label::after{content:'';flex:1;height:1px;background:var(--border)}
-  .ticker-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
-  @media(max-width:540px){.ticker-grid{grid-template-columns:repeat(3,1fr)}}
+  .ticker-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  @media(max-width:540px){.ticker-grid{grid-template-columns:repeat(2,1fr)}}
   .ticker-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-bottom:2px solid var(--muted);border-radius:2px;padding:9px 6px;color:var(--text);font-family:var(--mono);font-size:16px;font-weight:500;text-align:center;text-transform:uppercase;letter-spacing:2px;outline:none;transition:border-color .15s,background .15s}
   .ticker-input::placeholder{color:var(--muted);letter-spacing:0;font-size:12px;text-transform:none}
   .ticker-input:focus{border-bottom-color:var(--accent);background:#fff;box-shadow:0 0 0 2px rgba(11,46,107,.25)}
@@ -57,21 +57,26 @@
   .compare-btn:disabled{opacity:.45;cursor:not-allowed}
   .compare-btn svg{width:18px;height:18px}
 
-  #loadingState{display:none;text-align:center;padding:56px 20px}
-  .loading-spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;margin:0 auto 18px;animation:spin .8s linear infinite}
+  #loadingState{display:none;text-align:center;padding:18px 20px}
+  .loading-spinner{width:24px;height:24px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;margin:0 auto 10px;animation:spin .8s linear infinite}
   .loading-text{font-family:var(--mono);font-size:13px;color:var(--muted2)}
   .loading-tickers{font-family:var(--mono);font-size:11px;color:var(--accent);margin-top:8px;letter-spacing:1px}
   #resultsSection{display:none;animation:fadeUp .45s ease both}
 
-  .ticker-cards{display:grid;gap:8px;margin-bottom:16px}
-  .ticker-card{background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;animation:fadeUp .45s ease both}
-  .tc-left{display:flex;align-items:center;gap:12px}
-  .tc-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
-  .tc-symbol{font-family:var(--mono);font-size:15px;font-weight:600;letter-spacing:1px}
-  .tc-name{font-size:12px;color:var(--muted2);margin-top:1px}
-  .tc-score{font-family:var(--mono);font-size:22px;font-weight:500}
-  .tc-score-label{font-family:var(--mono);font-size:9px;color:var(--muted);text-align:right;margin-top:2px;letter-spacing:.5px}
-
+  .ticker-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
+  @media(max-width:700px){.ticker-cards{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:460px){.ticker-cards{grid-template-columns:1fr}}
+  .ticker-card{background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;animation:fadeUp .45s ease both}
+  .tc-head{display:flex;align-items:center;gap:8px}
+  .tc-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .tc-symbol{font-family:var(--mono);font-size:20px;font-weight:600;letter-spacing:1px}
+  .tc-name{font-size:12px;color:var(--muted2);line-height:1.35;min-height:32px;margin-top:2px}
+  .tc-price{font-family:var(--mono);font-size:24px;font-weight:600;margin-top:6px}
+  .tc-change{font-family:var(--mono);font-size:12.5px;font-weight:600}
+  .tc-score-row{display:flex;align-items:baseline;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)}
+  .tc-score{font-family:var(--mono);font-size:22px;font-weight:600}
+  .tc-score-label{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.5px;cursor:help}
+  .score-note{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-bottom:16px}
   .ratio-section{background:var(--surface);border:1px solid var(--border2);border-radius:4px;overflow:hidden;margin-bottom:16px}
   .ratio-header{padding:10px 18px;border-bottom:1px solid var(--border);background:var(--surface2);display:flex;align-items:center;gap:10px}
   .ratio-header-title{font-size:14px;font-weight:600}
@@ -167,7 +172,7 @@
   <div id="viewStocks">
   <section class="hero">
     <h1>Understand stocks <span>before you buy.</span></h1>
-    <p>Enter up to 5 tickers.</p>
+    <p>Enter up to 6 tickers.</p>
   </section>
 
   <section class="input-section">
@@ -177,7 +182,8 @@
       <div class="ticker-wrap"><input class="ticker-input" id="t2" type="text" maxlength="5" placeholder="MSFT" autocomplete="off" spellcheck="false"></div>
       <div class="ticker-wrap"><input class="ticker-input" id="t3" type="text" maxlength="5" placeholder="NVDA" autocomplete="off" spellcheck="false"></div>
       <div class="ticker-wrap"><input class="ticker-input" id="t4" type="text" maxlength="5" placeholder="TSLA" autocomplete="off" spellcheck="false"></div>
-      <div class="ticker-wrap"><input class="ticker-input" id="t5" type="text" maxlength="5" placeholder="Optional" autocomplete="off" spellcheck="false"></div>
+      <div class="ticker-wrap"><input class="ticker-input" id="t5" type="text" maxlength="5" placeholder="QCOM" autocomplete="off" spellcheck="false"></div>
+      <div class="ticker-wrap"><input class="ticker-input" id="t6" type="text" maxlength="5" placeholder="Optional" autocomplete="off" spellcheck="false"></div>
     </div>
 
     <button class="compare-btn" id="compareBtn" onclick="runComparison()">
@@ -196,9 +202,9 @@
   </div>
 
   <div id="resultsSection">
+    <div class="perf-section" id="perfSection"></div>
     <div class="ticker-cards" id="tickerCards"></div>
     <div class="ratio-section" id="ratioTable"></div>
-    <div class="perf-section" id="perfSection"></div>
   </div>
 
   <div class="glossary">
@@ -270,12 +276,12 @@
 </div>
 
 <script>
-const COLORS = ['#0B2E6B','#8A3FFC','#009D9A','#FA4D56','#B28600'];
+const COLORS = ['#0B2E6B','#8A3FFC','#009D9A','#FA4D56','#B28600','#D12771'];
 const COMPANY_NAMES = {};
 
 const RATIOS = [
   { key:'pe',       label:'P/E Ratio',      abbr:'P/E',     hint:'Price ÷ Earnings. Lower = cheaper.',              lowerBetter:true,  format: v => v == null ? '—' : v.toFixed(1)+'x' },
-  { key:'peg',      label:'PEG Ratio',      abbr:'PEG',     hint:'P/E ÷ Growth Rate. Under 1 = potentially cheap.', lowerBetter:true,  format: v => v == null ? '—' : v.toFixed(2) },
+  { key:'peg',      label:'PEG Ratio',      abbr:'PEG',     hint:'P/E ÷ Growth Rate. Under 1 = potentially cheap.', lowerBetter:true,  format: v => v == null ? 'n/a' : v.toFixed(2) },
   { key:'divYield', label:'Div. Yield',     abbr:'Yield',   hint:'Annual dividend ÷ stock price.',                  lowerBetter:false, format: v => v == null ? '—' : v.toFixed(2)+'%' },
   { key:'payout',   label:'Payout Ratio',   abbr:'Payout',  hint:'% of earnings paid as dividends.',                lowerBetter:null,  format: v => v == null ? '—' : v.toFixed(1)+'%' },
   { key:'pb',       label:'P/B Ratio',      abbr:'P/B',     hint:'Price ÷ Book Value. Lower = closer to asset value.',lowerBetter:true, format: v => v == null ? '—' : v.toFixed(2)+'x' },
@@ -283,7 +289,7 @@ const RATIOS = [
 ];
 
 function getTickers() {
-  return ['t1','t2','t3','t4','t5']
+  return ['t1','t2','t3','t4','t5','t6']
     .map(id => document.getElementById(id).value.trim().toUpperCase())
     .filter(Boolean);
 }
@@ -302,7 +308,12 @@ function hideError() {
 const WORKER_URL = 'https://round-lab-3514.upulguna.workers.dev';
 
 async function fetchRatios(tickers) {
-  const res = await fetch(`${WORKER_URL}?tickers=${encodeURIComponent(tickers.join(','))}`);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 25000);
+  let res;
+  try { res = await fetch(`${WORKER_URL}?tickers=${encodeURIComponent(tickers.join(','))}`, { signal: ctl.signal }); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'timeout' : 'network'); }
+  finally { clearTimeout(timer); }
   if (!res.ok) throw new Error(`Worker error ${res.status}`);
   const data = await res.json();
   if (data.error) throw new Error(data.error);
@@ -321,7 +332,7 @@ async function fetchRatios(tickers) {
       changePct: d.changePct ?? null,
       error:    d.error  || null,
       pe:       clamp(d.pe,       1000),
-      peg:      clamp(d.peg,      100),
+      peg:      pos(d.peg,        100),
       divYield: pos(d.divYield,   50),
       payout:   pos(d.payout),
       pb:       pos(d.pb,         500),
@@ -364,32 +375,24 @@ function renderResults(tickers, data) {
 
   // Ticker cards
   const cardsEl = document.getElementById('tickerCards');
-  cardsEl.style.gridTemplateColumns = `repeat(${Math.min(tickers.length, 3)}, 1fr)`;
   cardsEl.innerHTML = tickers.map((t, i) => {
     const d = data[t];
-    const s = scores[t];
-    const priceStr = d.price ? `$${d.price.toFixed(2)}` : '';
-    const changeStr = d.change != null ? (d.change >= 0 ? `+${d.change.toFixed(2)}` : `${d.change.toFixed(2)}`) : '';
-    const changeColor = d.change >= 0 ? 'var(--green)' : 'var(--red)';
+    const sc = scores[t];
+    const up = d.change != null ? d.change >= 0 : (d.changePct != null && d.changePct >= 0);
+    const col = up ? 'var(--green)' : 'var(--red)';
+    const chg = d.change != null ? `${d.change >= 0 ? '+' : '-'}${Math.abs(d.change).toFixed(2)}` : '';
+    const pct = d.changePct != null ? `${d.changePct >= 0 ? '+' : '-'}${Math.abs(d.changePct).toFixed(2)}%` : '';
     return `
       <div class="ticker-card" style="animation-delay:${i*0.07}s${d.error ? ';opacity:0.6' : ''}">
-        <div class="tc-left">
-          <div class="tc-dot" style="background:${d.color}"></div>
-          <div>
-            <div class="tc-symbol">${t}</div>
-            <div class="tc-name">${(d.name || '').substring(0,22)}</div>
-          </div>
-        </div>
-        <div style="text-align:right">
-          ${d.error
-            ? `<div style="font-family:var(--mono);font-size:10px;color:var(--red);max-width:160px;text-align:right;line-height:1.4">${d.error}</div>`
-            : `${priceStr ? `<div style="font-family:var(--mono);font-size:14px;font-weight:500">${priceStr} <span style="color:${changeColor};font-size:11px">${changeStr}</span></div>` : ''}
-               ${d.changePct != null ? `<div style="font-family:var(--mono);font-size:12px;font-weight:500;color:${d.changePct >= 0 ? 'var(--green)' : 'var(--red)'};">${d.changePct >= 0 ? '▲' : '▼'} ${Math.abs(d.changePct).toFixed(2)}%</div>` : ''}
-               ${s !== null ? `<div class="tc-score" style="color:${d.color}">${s}</div><div class="tc-score-label">overall score</div>` : ''}`
-          }
-        </div>
+        <div class="tc-head"><span class="tc-dot" style="background:${d.color}"></span><span class="tc-symbol">${t}</span></div>
+        <div class="tc-name">${d.name || ''}</div>
+        ${d.error
+          ? `<div style="font-family:var(--mono);font-size:11px;color:var(--red);line-height:1.4">${d.error}</div>`
+          : `<div class="tc-price">${d.price != null ? '$' + d.price.toFixed(2) : '—'}</div>
+             <div class="tc-change" style="color:${col}">${up ? '▲' : '▼'} ${chg}${chg && pct ? ' ' : ''}${pct ? '(' + pct + ')' : ''}</div>
+             <div class="tc-score-row"><span class="tc-score" style="color:${d.color}">${sc !== null ? sc : '—'}</span><span class="tc-score-label" title="0 to 100 rank among the stocks you entered, averaged across P/E, PEG, yield, P/B and ROE. Needs 2 or more stocks.">overall score</span></div>`}
       </div>`;
-  }).join('');
+  }).join('') + '<div class="score-note" style="grid-column:1/-1">Score: 0 to 100 rank among these stocks across P/E, PEG, yield, P/B and ROE.</div>';
 
   // Ratio table
   const tableEl = document.getElementById('ratioTable');
@@ -454,6 +457,7 @@ function renderResults(tickers, data) {
   }, 100);
 
   renderPerformance(tickers, data, 'week');
+  document.getElementById('loadingState').style.display = 'none';
   document.getElementById('resultsSection').style.display = 'block';
 }
 
@@ -544,7 +548,7 @@ async function runComparison() {
     renderResults(tickers, data);
   } catch(e) {
     document.getElementById('loadingState').style.display = 'none';
-    showError('Could not fetch data. Check your ticker symbols and try again.');
+    showError(e.message === 'timeout' ? 'The data service took too long. Please try again in a moment.' : 'Could not fetch data. Check your ticker symbols and try again.');
   }
 
   document.getElementById('compareBtn').disabled = false;
@@ -552,13 +556,13 @@ async function runComparison() {
 
 // Persist and restore tickers
 function saveTickers() {
-  const vals = ['t1','t2','t3','t4','t5'].map(id => document.getElementById(id).value.trim());
+  const vals = ['t1','t2','t3','t4','t5','t6'].map(id => document.getElementById(id).value.trim());
   localStorage.setItem('sw_tickers', JSON.stringify(vals));
 }
 const savedTickers = JSON.parse(localStorage.getItem('sw_tickers') || '[]');
 
 // Input polish
-['t1','t2','t3','t4','t5'].forEach((id, i) => {
+['t1','t2','t3','t4','t5','t6'].forEach((id, i) => {
   const el = document.getElementById(id);
   if (savedTickers[i]) { el.value = savedTickers[i]; el.classList.add('filled'); }
   el.addEventListener('input', () => {
