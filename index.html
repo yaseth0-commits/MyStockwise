@@ -110,7 +110,7 @@
   .seg{display:inline-flex;background:var(--surface2);border:1px solid var(--border2);border-radius:3px;padding:2px;margin-bottom:10px}
   .seg button{font-family:var(--mono);font-size:11px;background:none;border:none;color:var(--muted2);padding:6px 14px;border-radius:2px;cursor:pointer}
   .seg button.on{background:var(--accent);color:#fff;font-weight:600}
-  .perf-row{display:grid;grid-template-columns:34px 70px 1fr 84px;align-items:center;gap:12px;padding:7px 14px;background:var(--surface);border:1px solid var(--border);border-radius:3px;margin-bottom:6px;font-family:var(--mono);font-size:12px}
+  .perf-row{display:grid;grid-template-columns:34px 90px 1fr 84px;align-items:center;gap:12px;padding:7px 14px;background:var(--surface);border:1px solid var(--border);border-radius:3px;margin-bottom:6px;font-family:var(--mono);font-size:12px}
   .perf-row.best{border-color:var(--accent);background:var(--accent-dim)}
   .perf-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
   .perf-bar i{display:block;height:100%;border-radius:3px}
@@ -131,6 +131,31 @@
   .badge-aa{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:600;padding:2px 8px;border-radius:2px;background:var(--accent-dim);color:var(--accent-dark);border:1px solid #B7C6E2;margin-right:6px}
   .badge-aaa{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:600;padding:2px 8px;border-radius:2px;background:var(--accent);color:#fff;margin-right:6px}
 
+  /* Chart screens */
+  .perf-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .perf-head .seg{margin-bottom:0}
+  .cmp-btn{margin-left:auto;border:2px solid var(--accent);background:#fff;color:var(--accent-dark);font-family:var(--mono);font-weight:600;font-size:12px;padding:8px 14px;border-radius:3px;cursor:pointer}
+  .cmp-btn:hover{background:var(--accent-dim)}
+  .perf-link{font-family:var(--mono);font-weight:600;font-size:12px;background:none;border:none;cursor:pointer;text-align:left;padding:0;text-decoration:underline;text-underline-offset:3px}
+  .back-link{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent-dark);background:none;border:none;cursor:pointer;padding:4px 0;margin-bottom:12px}
+  .back-link:hover{text-decoration:underline}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{font-family:var(--mono);font-size:12px;font-weight:600;padding:6px 12px;border:1px solid var(--border2);background:#fff;border-radius:3px;cursor:pointer;color:var(--text)}
+  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .cv-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .cv-sym{font-family:var(--mono);font-size:24px;font-weight:600}
+  .cv-name{font-size:13px;color:var(--muted2)}
+  .cv-price{font-family:var(--mono);font-size:20px;font-weight:600;margin-left:auto}
+  .chart-box{position:relative;height:300px;background:#fff;border:1px solid var(--border2);border-radius:4px;padding:12px;margin-bottom:10px}
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  @media(max-width:520px){.stat-row{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:#fff;border:1px solid var(--border);border-radius:3px;padding:8px 12px;font-family:var(--mono)}
+  .stat b{display:block;font-size:15px}
+  .stat span{font-size:10px;color:var(--muted)}
+  .range{background:#fff;border:1px solid var(--border);border-radius:3px;padding:10px 14px;margin-bottom:10px;font-family:var(--mono);font-size:11px;color:var(--muted2)}
+  .range-bar{position:relative;height:6px;background:var(--surface2);border-radius:3px;margin:12px 4px 8px}
+  .range-bar i{position:absolute;top:-5px;width:4px;height:16px;background:var(--accent);border-radius:2px}
+  .range-lbl{display:flex;justify-content:space-between}
   .glossary{margin-top:18px;border-top:1px solid var(--border2);padding-top:16px}
   .glossary-title{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:10px}
   .glossary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
@@ -145,6 +170,7 @@
   @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
   @keyframes spin{to{transform:rotate(360deg)}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 </head>
 <body>
 
@@ -205,6 +231,11 @@
     <div class="perf-section" id="perfSection"></div>
     <div class="ticker-cards" id="tickerCards"></div>
     <div class="ratio-section" id="ratioTable"></div>
+  </div>
+
+  <div id="chartView" style="display:none">
+    <button class="back-link" onclick="closeCharts()">&larr; Back to results</button>
+    <div id="chartBody"></div>
   </div>
 
   <div class="glossary">
@@ -340,6 +371,10 @@ async function fetchRatios(tickers) {
       ret5d:    d.ret5d  ?? null,
       retMtd:   d.retMtd ?? null,
       ret52w:   d.ret52w ?? null,
+      ret13w:   d.ret13w ?? null,
+      retYtd:   d.retYtd ?? null,
+      high52:   d.high52 ?? null,
+      low52:    d.low52  ?? null,
     };
   });
   return results;
@@ -369,6 +404,7 @@ function scoreStock(ticker, data, tickers) {
 }
 
 function renderResults(tickers, data) {
+  swState = { tickers, data }; swHistory = null; swHistoryKey = '';
   // Score each ticker
   const scores = {};
   tickers.forEach(t => { scores[t] = scoreStock(t, data, tickers); });
@@ -478,16 +514,18 @@ function renderPerformance(tickers, data, period) {
   const rows = ranked.map((x,i) => `
     <div class="perf-row ${i===0?'best':''}">
       <span>${i===0?'\u{1F451}':'#'+(i+1)}</span>
-      <strong style="color:${x.color}">${x.t}</strong>
+      <button class="perf-link" data-t="${x.t}" style="color:${x.color}" title="Open ${x.t} chart">${x.t} &rsaquo;</button>
       <div class="perf-bar"><i style="width:${Math.abs(x.r)/maxAbs*100}%;background:${x.r>=0?'var(--green)':'var(--red)'}"></i></div>
       <span class="perf-val" style="color:${x.r>=0?'var(--green)':'var(--red)'}">${x.r>=0?'+':''}${x.r.toFixed(1)}%</span>
     </div>`).join('');
   el.innerHTML = `<div class="sec-title">// Best performer &middot; ${P.label.toLowerCase()}</div>
-    <div class="seg">${seg}</div>
+    <div class="perf-head"><div class="seg">${seg}</div><button class="cmp-btn" id="openCompare">Compare all on one chart &rsaquo;</button></div>
     ${rows || '<div class="note-box">Performance data is not available yet for these stocks.</div>'}
     ${rows && missing.length ? `<div class="note-box">No data for ${missing.join(', ')}.</div>` : ''}
     <div class="note-box">Price change over the ${P.note}, among the stocks you entered. Past performance does not predict future returns, and last period's winner is often the next period's laggard.</div>`;
   el.querySelectorAll('.seg button').forEach(b => b.onclick = () => renderPerformance(tickers, data, b.dataset.p));
+  el.querySelectorAll('.perf-link').forEach(b => b.onclick = () => openStock(b.dataset.t, period));
+  document.getElementById('openCompare').onclick = () => openCompare(period);
 }
 
 // ---- AAA bond reference list ----
@@ -533,11 +571,155 @@ function showView(v) {
   document.getElementById('menuBonds').classList.toggle('on', v === 'bonds');
 }
 
+// ---- Chart screens: click a stock, or compare all on one chart ----
+const HISTORY_URL = WORKER_URL + '/history';
+const WINDOWS = { week:{label:'Week', n:6}, month:{label:'Month', n:22}, year:{label:'Year', n:0} }; // n = closes shown (0 = all)
+const HORIZONS = [['Week','ret5d'],['Month to date','retMtd'],['3 months','ret13w'],['Year to date','retYtd'],['1 year','ret52w']];
+let swCharts = [], swHistory = null, swHistoryKey = '', swState = { tickers: [], data: {} };
+
+async function loadHistory(tickers) {
+  const key = tickers.join(',');
+  if (swHistoryKey === key && swHistory) return swHistory;
+  swHistoryKey = key; swHistory = {};
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 20000);
+    const res = await fetch(`${HISTORY_URL}?tickers=${encodeURIComponent(key)}`, { signal: ctl.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error('history ' + res.status);
+    const j = await res.json();
+    tickers.forEach(t => { if (j[t] && Array.isArray(j[t].c) && j[t].c.length > 5) swHistory[t] = j[t]; });
+  } catch (e) { swHistory = {}; }
+  return swHistory;
+}
+function sliceWin(h, win) { const n = WINDOWS[win].n; return n ? { t: h.t.slice(-n), c: h.c.slice(-n) } : h; }
+function fmtDate(ts, win) { return new Date(ts * 1000).toLocaleDateString('en-US', win === 'year' ? { month:'short', year:'2-digit' } : { month:'short', day:'numeric' }); }
+function pctStr(v) { return (v >= 0 ? '+' : '') + v.toFixed(1) + '%'; }
+function destroyCharts() { swCharts.forEach(c => c.destroy()); swCharts = []; }
+function showChartView() {
+  document.getElementById('resultsSection').style.display = 'none';
+  document.getElementById('chartView').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function closeCharts() {
+  destroyCharts();
+  document.getElementById('chartView').style.display = 'none';
+  document.getElementById('resultsSection').style.display = 'block';
+}
+const valueLabels = { id:'valueLabels', afterDatasetsDraw(chart) {
+  const ctx = chart.ctx; ctx.save(); ctx.font = '600 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+  chart.getDatasetMeta(0).data.forEach((bar, i) => {
+    const v = chart.data.datasets[0].data[i]; if (v == null) return;
+    ctx.fillStyle = v >= 0 ? '#198038' : '#DA1E28';
+    ctx.fillText(pctStr(v), bar.x, v >= 0 ? bar.y - 6 : bar.y + 16);
+  }); ctx.restore();
+} };
+function chartLib(box) {
+  if (typeof Chart === 'undefined') { box.innerHTML = '<div class="note-box">The chart library could not load. Check your connection and reload.</div>'; return false; }
+  return true;
+}
+function barChart(box, labels, values, colors) {
+  box.innerHTML = '<canvas></canvas>'; if (!chartLib(box)) return;
+  swCharts.push(new Chart(box.querySelector('canvas'), { type:'bar', plugins:[valueLabels],
+    data:{ labels, datasets:[{ data:values, backgroundColor:colors, borderRadius:2 }] },
+    options:{ responsive:true, maintainAspectRatio:false, layout:{ padding:{ top:24, bottom:22 } },
+      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:c => pctStr(c.parsed.y) } } },
+      scales:{ y:{ grace:'12%', ticks:{ callback:v => v + '%' }, grid:{ color:'#E6E0D2' } }, x:{ grid:{ display:false } } } } }));
+}
+function stockChips(active) {
+  return '<div class="chips">' + swState.tickers.map(x => `<button class="chip ${x === active ? 'on' : ''}" data-t="${x}">${x}</button>`).join('') +
+    `<button class="chip ${active === '__all' ? 'on' : ''}" data-cmp="1">All on one chart</button></div>`;
+}
+function bindChips(period) {
+  const body = document.getElementById('chartBody');
+  body.querySelectorAll('[data-t]').forEach(b => b.onclick = () => openStock(b.dataset.t, period));
+  body.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => openCompare(period));
+}
+function windowSeg(win) { return '<div class="seg">' + Object.keys(WINDOWS).map(k => `<button class="${k === win ? 'on' : ''}" data-w="${k}">${WINDOWS[k].label}</button>`).join('') + '</div>'; }
+
+async function openStock(t, win) {
+  win = win || 'month'; destroyCharts(); showChartView();
+  const body = document.getElementById('chartBody');
+  body.innerHTML = '<div class="note-box">Loading chart…</div>';
+  const hist = await loadHistory(swState.tickers);
+  const d = swState.data[t];
+  const up = d.change != null ? d.change >= 0 : (d.changePct != null && d.changePct >= 0);
+  const head = `${stockChips(t)}
+    <div class="cv-head"><span class="cv-sym" style="color:${d.color}">${t}</span><span class="cv-name">${d.name || ''}</span>
+    <span class="cv-price">${d.price != null ? '$' + d.price.toFixed(2) : ''} <span style="font-size:12px;color:${up ? 'var(--green)' : 'var(--red)'}">${d.changePct != null ? (up ? '▲ ' : '▼ ') + Math.abs(d.changePct).toFixed(2) + '%' : ''}</span></span></div>`;
+  const h = hist[t];
+  if (h) {
+    const w = sliceWin(h, win), first = w.c[0], last = w.c[w.c.length - 1];
+    const ret = (last / first - 1) * 100, hi = Math.max(...w.c), lo = Math.min(...w.c);
+    const yr = h.c, yhi = Math.max(...yr), ylo = Math.min(...yr), pos = yhi > ylo ? (last - ylo) / (yhi - ylo) * 100 : 50;
+    body.innerHTML = `${head}${windowSeg(win)}
+      <div class="chart-box" id="cvBox" style="margin-top:12px"></div>
+      <div class="stat-row">
+        <div class="stat"><span>${WINDOWS[win].label} return</span><b style="color:${ret >= 0 ? 'var(--green)' : 'var(--red)'}">${pctStr(ret)}</b></div>
+        <div class="stat"><span>Last close</span><b>$${last.toFixed(2)}</b></div>
+        <div class="stat"><span>High</span><b>$${hi.toFixed(2)}</b></div>
+        <div class="stat"><span>Low</span><b>$${lo.toFixed(2)}</b></div>
+      </div>
+      <div class="range"><div class="range-lbl"><span>52-week range</span><span>${pos.toFixed(0)}% of the way up</span></div>
+        <div class="range-bar"><i style="left:calc(${pos}% - 2px)"></i></div>
+        <div class="range-lbl"><span>$${ylo.toFixed(2)}</span><span>$${yhi.toFixed(2)}</span></div></div>
+      <div class="note-box">Daily closing prices. Past performance does not predict future returns.</div>`;
+    const box = document.getElementById('cvBox'); box.innerHTML = '<canvas></canvas>';
+    if (chartLib(box)) swCharts.push(new Chart(box.querySelector('canvas'), { type:'line',
+      data:{ labels: w.t.map(x => fmtDate(x, win)), datasets:[{ data:w.c, borderColor:d.color, backgroundColor:d.color + '22', fill:true, tension:.15, pointRadius:0, pointHoverRadius:4, borderWidth:2 }] },
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:c => '$' + c.parsed.y.toFixed(2) } } },
+        scales:{ x:{ ticks:{ maxTicksLimit:8, maxRotation:0 }, grid:{ display:false } }, y:{ ticks:{ callback:v => '$' + v }, grid:{ color:'#E6E0D2' } } } } }));
+    body.querySelectorAll('.seg button').forEach(b => b.onclick = () => openStock(t, b.dataset.w));
+  } else {
+    const pairs = HORIZONS.map(([l, k]) => [l, d[k]]).filter(x => x[1] != null && isFinite(x[1]));
+    body.innerHTML = `${head}<div class="note-box" style="margin-bottom:10px">Price history is unavailable right now, so this shows returns by period instead.</div><div class="chart-box" id="cvBox"></div>`;
+    if (pairs.length) barChart(document.getElementById('cvBox'), pairs.map(x => x[0]), pairs.map(x => x[1]), pairs.map(x => x[1] >= 0 ? '#198038' : '#DA1E28'));
+    else document.getElementById('cvBox').innerHTML = '<div class="note-box">No return data for this stock.</div>';
+  }
+  bindChips(win);
+}
+
+async function openCompare(win) {
+  win = win || 'month'; destroyCharts(); showChartView();
+  const body = document.getElementById('chartBody');
+  body.innerHTML = '<div class="note-box">Loading chart…</div>';
+  const hist = await loadHistory(swState.tickers);
+  const ts = swState.tickers.filter(x => hist[x]);
+  const head = `${stockChips('__all')}<div class="sec-title">// All stocks &middot; % change over the ${WINDOWS[win].label.toLowerCase()}</div>${windowSeg(win)}`;
+  if (ts.length >= 2) {
+    const series = ts.map(x => sliceWin(hist[x], win));
+    const N = Math.min(...series.map(s => s.c.length));
+    const cut = series.map(s => ({ t: s.t.slice(-N), c: s.c.slice(-N) }));
+    const sets = ts.map((x, i) => ({ label:x, data: cut[i].c.map(v => (v / cut[i].c[0] - 1) * 100), borderColor: swState.data[x].color, backgroundColor: swState.data[x].color, tension:.15, pointRadius:0, pointHoverRadius:4, borderWidth:2 }));
+    const ranked = sets.map(s => ({ t:s.label, r:s.data[s.data.length - 1], c:s.borderColor })).sort((a, b) => b.r - a.r);
+    body.innerHTML = `${head}<div class="chart-box" id="cvBox" style="margin-top:12px"></div>
+      <div class="chips">${ranked.map((x, i) => `<span class="chip" style="color:${x.c}">${i === 0 ? '\u{1F451} ' : ''}${x.t} ${pctStr(x.r)}</span>`).join('')}</div>
+      <div class="note-box">Each line starts at 0% at the beginning of the period. Daily closes; past performance does not predict future returns.</div>`;
+    const box = document.getElementById('cvBox'); box.innerHTML = '<canvas></canvas>';
+    if (chartLib(box)) swCharts.push(new Chart(box.querySelector('canvas'), { type:'line',
+      data:{ labels: cut[0].t.map(x => fmtDate(x, win)), datasets: sets },
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ position:'bottom', labels:{ usePointStyle:true, boxWidth:8 } }, tooltip:{ callbacks:{ label:c => c.dataset.label + ' ' + pctStr(c.parsed.y) } } },
+        scales:{ x:{ ticks:{ maxTicksLimit:8, maxRotation:0 }, grid:{ display:false } }, y:{ ticks:{ callback:v => v + '%' }, grid:{ color:'#E6E0D2' } } } } }));
+  } else {
+    const key = { week:'ret5d', month:'retMtd', year:'ret52w' }[win];
+    const rows = swState.tickers.map(x => ({ t:x, r:swState.data[x][key], c:swState.data[x].color })).filter(x => x.r != null && isFinite(x.r)).sort((a, b) => b.r - a.r);
+    body.innerHTML = `${head}<div class="note-box" style="margin:12px 0">Price history is unavailable right now, so this shows each period's return as bars.</div><div class="chart-box" id="cvBox"></div>`;
+    if (rows.length) barChart(document.getElementById('cvBox'), rows.map(x => x.t), rows.map(x => x.r), rows.map(x => x.r >= 0 ? '#198038' : '#DA1E28'));
+    else document.getElementById('cvBox').innerHTML = '<div class="note-box">No return data available.</div>';
+  }
+  body.querySelectorAll('.seg button').forEach(b => b.onclick = () => openCompare(b.dataset.w));
+  bindChips(win);
+}
+
 async function runComparison() {
   const tickers = getTickers();
   if (tickers.length === 0) { showError('Please enter at least one stock symbol.'); return; }
 
   hideError();
+  destroyCharts();
+  document.getElementById('chartView').style.display = 'none';
   document.getElementById('resultsSection').style.display = 'none';
   document.getElementById('loadingState').style.display = 'block';
   document.getElementById('loadingTickers').textContent = tickers.join('  ·  ');
