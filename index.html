@@ -107,6 +107,25 @@
   .sec-title{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
   .sec-title::after{content:'';flex:1;height:1px;background:var(--border2)}
   .perf-section{margin-bottom:16px}
+
+  .bv{background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:14px;margin-bottom:14px}
+  .bv-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .bv-amt{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:var(--mono);font-size:12px;color:var(--muted2)}
+  .bv-amt input[type=range]{width:200px;accent-color:var(--accent)}
+  .bv-amt b{font-size:18px;color:var(--accent);min-width:84px;display:inline-block}
+  .bv-pre button{font-family:var(--mono);font-size:11px;background:var(--surface2);border:1px solid var(--border2);border-radius:3px;padding:4px 8px;margin-right:4px;cursor:pointer;color:var(--muted2)}
+  .bv-pre button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .bv-head{font-size:14px;margin:4px 0 10px}
+  .bv-head b{color:var(--accent)}
+  .ib{display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:6px 10px;align-items:center;margin-bottom:6px}
+  .ib-name{font-size:12px;line-height:1.25}
+  .ib-name small{display:block;font-family:var(--mono);font-size:10px;color:var(--muted2)}
+  .ib-track{position:relative;height:26px;background:var(--surface2);border-radius:2px}
+  .ib-bar{height:100%;border-radius:2px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;color:#fff;font-family:var(--mono);font-size:11px;white-space:nowrap;transition:width .25s}
+  .ib-out{position:absolute;left:6px;top:0;height:100%;display:flex;align-items:center;font-family:var(--mono);font-size:11px;color:var(--text)}
+  .bv-cv{position:relative;height:300px}
+  .bv-note{font-family:var(--mono);font-size:10.5px;color:var(--muted2);margin-top:8px}
+  @media(max-width:600px){.ib{grid-template-columns:1fr}.bv-amt input[type=range]{width:140px}}
   .seg{display:inline-flex;background:var(--surface2);border:1px solid var(--border2);border-radius:3px;padding:2px;margin-bottom:10px}
   .seg button{font-family:var(--mono);font-size:11px;background:none;border:none;color:var(--muted2);padding:6px 14px;border-radius:2px;cursor:pointer}
   .seg button.on{background:var(--accent);color:#fff;font-weight:600}
@@ -294,6 +313,16 @@
         <select id="bondRating" onchange="renderBonds()"><option value="AAA">AAA only</option><option value="ALL" selected>AAA and AA</option><option value="AA">AA only</option></select>
       </label>
       <span class="snap">Mid-2026 snapshot. Confirm with your broker.</span>
+    </div>
+    <div class="bv" id="bondVisual">
+      <div class="bv-top">
+        <div class="seg" id="bvTabs"><button data-m="income" class="on">Income</button><button data-m="growth">10-year growth</button><button data-m="ladder">Income ladder</button></div>
+        <div class="bv-amt">Amount <b id="bvAmtOut">$10,000</b>
+          <input type="range" id="bvAmt" min="1000" max="100000" step="1000" value="10000" aria-label="Amount to invest">
+          <span class="bv-pre" id="bvPre"><button data-v="5000">$5K</button><button data-v="10000" class="on">$10K</button><button data-v="25000">$25K</button><button data-v="50000">$50K</button><button data-v="100000">$100K</button></span>
+        </div>
+      </div>
+      <div id="bvBody"></div>
     </div>
     <div id="bondList"></div>
     <div class="note-box">Approximate reference yields, not live quotes. Treasuries are AA+ / Aa1, so they sit under AA.</div>
@@ -552,6 +581,7 @@ const BONDS = [
    note:'Tax-exempt. Little benefit inside an IRA.'}
 ];
 function renderBonds() {
+  if (typeof renderBondVisual === 'function') renderBondVisual();
   const min = parseFloat(document.getElementById('bondMin').value);
   const rt = document.getElementById('bondRating').value;
   const items = BONDS.filter(b => b.y >= min && (rt === 'ALL' || b.rating === rt)).sort((a,b) => b.y - a.y);
@@ -562,7 +592,72 @@ function renderBonds() {
       <div class="bond-note">${b.note}</div>
     </div>`).join('') : '<div class="note-box">No options in this reference list match. Try a lower yield or a different rating.</div>';
 }
+
+// ---- Bond visuals: income bars, 10-year growth, income ladder ----
+let bvMode = 'income', bvAmt = 10000, bvRungs = 5, bondChart = null;
+const SAVINGS = 0.5, INFLATION = 3.0; // assumptions, shown on screen
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+function bondItems() {
+  const min = parseFloat(document.getElementById('bondMin').value);
+  const rt = document.getElementById('bondRating').value;
+  return BONDS.filter(b => b.y >= min && (rt === 'ALL' || b.rating === rt)).sort((a,b) => b.y - a.y);
+}
+function renderBondVisual() {
+  const box = document.getElementById('bvBody');
+  if (bondChart) { bondChart.destroy(); bondChart = null; }
+  const items = bondItems();
+  if (!items.length) { box.innerHTML = '<div class="note-box">No options match. Try a lower yield or a different rating.</div>'; return; }
+  const top = items[0], avg = items.reduce((s,b) => s + b.y, 0) / items.length;
+  if (bvMode === 'income') {
+    const maxY = 6;
+    box.innerHTML = `<div class="bv-head">${money(bvAmt)} in <b>${top.name.replace(/ corporate bonds| notes and bonds| \/ supranational bonds/,'')}</b> earns about <b>${money(bvAmt*top.y/100)}</b> a year.</div>` +
+      items.map((b,i) => { const yr = bvAmt*b.y/100, w = b.y/maxY*100, c = b.rating === 'AAA' ? 'var(--accent)' : '#009D9A';
+        return `<div class="ib"><div class="ib-name">${i===0?'&#128081; ':''}${b.name}<small>${b.rating} &middot; ~${b.y.toFixed(1)}%</small></div>
+        <div class="ib-track"><div class="ib-bar" style="width:${w}%;background:${c}">${money(yr)}/yr</div></div></div>`; }).join('') +
+      `<div class="bv-note">Bar length is yield. Each bar shows yearly income; about ${money(bvAmt*top.y/100/12)} a month for the top one. Estimates, before tax and fees.</div>`;
+    return;
+  }
+  box.innerHTML = '<div class="bv-cv"><canvas id="bondCv"></canvas></div><div class="bv-note" id="bvNote"></div>';
+  if (typeof Chart === 'undefined') { box.innerHTML = '<div class="note-box">Chart library did not load. Check your connection and refresh.</div>'; return; }
+  const ctx = document.getElementById('bondCv'), note = document.getElementById('bvNote');
+  const grid = 'rgba(11,46,107,.10)';
+  if (bvMode === 'growth') {
+    const yrs = Array.from({length:11}, (_,i) => i);
+    const grow = r => yrs.map(n => Math.round(bvAmt * Math.pow(1 + r/100, n)));
+    bondChart = new Chart(ctx, { type:'line', data:{ labels: yrs.map(n => n===0?'Now':'Yr '+n), datasets:[
+      { label:`Top bond (~${top.y.toFixed(1)}%)`, data:grow(top.y), borderColor:'#0B2E6B', backgroundColor:'#0B2E6B', borderWidth:3, pointRadius:0 },
+      { label:`Average of your list (~${avg.toFixed(1)}%)`, data:grow(avg), borderColor:'#009D9A', backgroundColor:'#009D9A', borderWidth:2, pointRadius:0 },
+      { label:`Savings account (~${SAVINGS}%)`, data:grow(SAVINGS), borderColor:'#8A8F98', backgroundColor:'#8A8F98', borderWidth:2, pointRadius:0 },
+      { label:`Needed to keep up with ${INFLATION}% inflation`, data:grow(INFLATION), borderColor:'#FA4D56', backgroundColor:'#FA4D56', borderWidth:2, borderDash:[6,4], pointRadius:0 } ]},
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+        plugins:{ legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}, tooltip:{callbacks:{label:c => c.dataset.label.split(' (')[0] + ': ' + money(c.parsed.y)}} },
+        scales:{ y:{ticks:{callback:v => '$' + (v/1000) + 'K'},grid:{color:grid}}, x:{grid:{display:false}} } } });
+    const end = grow(top.y)[10], sav = grow(SAVINGS)[10];
+    note.textContent = `After 10 years, ${money(bvAmt)} reinvested at ~${top.y.toFixed(1)}% becomes about ${money(end)}, versus ${money(sav)} in savings. Assumes yearly compounding and a constant rate. Savings and inflation rates are assumptions, not forecasts.`;
+  } else {
+    const N = bvRungs, y = avg / 100, labels = [], intr = [], prin = [];
+    for (let k = 1; k <= N; k++) { labels.push('Yr ' + k); intr.push(Math.round(bvAmt * (N-k+1)/N * y)); prin.push(Math.round(bvAmt / N)); }
+    const totalInt = intr.reduce((a,b) => a + b, 0);
+    box.insertAdjacentHTML('afterbegin', `<div class="seg" id="bvRungs" style="margin-bottom:8px"><button data-n="5" class="${N===5?'on':''}">5 rungs</button><button data-n="10" class="${N===10?'on':''}">10 rungs</button></div><div class="bv-head">Split ${money(bvAmt)} into <b>${N} bonds</b> maturing 1 to ${N} years out. Each year you earn interest <em>and</em> get <b>${money(bvAmt/N)}</b> back.</div>`);
+    bondChart = new Chart(document.getElementById('bondCv'), { type:'bar', data:{ labels, datasets:[
+      { label:'Interest earned that year', data:intr, backgroundColor:'#009D9A' } ]},
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c => 'Interest: ' + money(c.parsed.y) + ' (plus ' + money(bvAmt/N) + ' principal back)'}} },
+        scales:{ x:{grid:{display:false}}, y:{beginAtZero:true,ticks:{callback:v => '$' + (v>=1000 ? (v/1000)+'K' : v)},grid:{color:grid}} } },
+      plugins:[{ id:'lbl', afterDatasetsDraw(ch){ const c=ch.ctx; c.save(); c.fillStyle='#0B2E6B'; c.font='600 11px IBM Plex Mono, monospace'; c.textAlign='center';
+        ch.getDatasetMeta(0).data.forEach((bar,i)=>c.fillText(money(ch.data.datasets[0].data[i]), bar.x, bar.y-6)); c.restore(); } }] });
+    document.getElementById('bvRungs').querySelectorAll('button').forEach(b => b.onclick = () => { bvRungs = +b.dataset.n; renderBondVisual(); });
+    note.textContent = `Illustration using the average yield of your list (~${avg.toFixed(1)}%) for every rung; real yields differ by maturity. Total interest over ${N} years: about ${money(totalInt)}. When a rung matures you can spend it or buy a new ${N}-year bond.`;
+  }
+}
+document.getElementById('bvTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+  bvMode = b.dataset.m; document.querySelectorAll('#bvTabs button').forEach(x => x.classList.toggle('on', x === b)); renderBondVisual(); });
+function setBvAmt(v) {
+  bvAmt = v; document.getElementById('bvAmt').value = v; document.getElementById('bvAmtOut').textContent = money(v);
+  document.querySelectorAll('#bvPre button').forEach(x => x.classList.toggle('on', +x.dataset.v === v)); renderBondVisual(); }
+document.getElementById('bvAmt').oninput = e => setBvAmt(+e.target.value);
+document.querySelectorAll('#bvPre button').forEach(b => b.onclick = () => setBvAmt(+b.dataset.v));
 renderBonds();
+renderBondVisual();
 
 function showView(v) {
   document.getElementById('viewStocks').style.display = v === 'stocks' ? 'block' : 'none';
