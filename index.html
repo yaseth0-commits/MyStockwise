@@ -652,6 +652,30 @@
     margin-right: 5px;
     vertical-align: middle;
   }
+
+  /* Best performer */
+  .sec-title{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .sec-title::after{content:'';flex:1;height:1px;background:var(--border2)}
+  .perf-section{margin-bottom:32px}
+  .seg{display:inline-flex;background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:3px;margin-bottom:16px}
+  .seg button{font-family:var(--mono);font-size:11px;letter-spacing:.5px;background:none;border:none;color:var(--muted2);padding:8px 16px;border-radius:9px;cursor:pointer}
+  .seg button.on{background:var(--accent);color:#0a0a0f;font-weight:600}
+  .perf-row{display:grid;grid-template-columns:34px 70px 1fr 84px;align-items:center;gap:12px;padding:12px 18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;font-family:var(--mono);font-size:12px}
+  .perf-row.best{border-color:rgba(240,192,64,.5);box-shadow:0 0 14px rgba(240,192,64,.12)}
+  .perf-bar{height:6px;background:var(--surface2);border-radius:4px;overflow:hidden}
+  .perf-bar i{display:block;height:100%;border-radius:4px}
+  .perf-val{text-align:right;font-weight:600}
+  .note-box{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px;padding:14px 18px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);line-height:1.7}
+  /* Bonds */
+  .bond-section{margin:40px 0 8px}
+  .bond-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-family:var(--mono);font-size:11px;color:var(--muted2)}
+  .bond-controls select{background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:8px;padding:6px 10px;font-family:var(--mono)}
+  .bond-card{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:16px 20px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+  .bond-name{font-size:13px;font-weight:600}
+  .bond-yield{font-family:var(--mono);font-size:16px;color:var(--accent);text-align:right}
+  .bond-meta,.bond-note{font-family:var(--mono);font-size:10.5px;color:var(--muted2);line-height:1.7}
+  .bond-note{grid-column:1/-1}
+  .badge-aaa{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(240,192,64,.15);color:var(--accent);margin-right:6px}
 </style>
 </head>
 <body>
@@ -703,7 +727,19 @@
   <div id="resultsSection">
     <div class="ticker-cards" id="tickerCards"></div>
     <div class="ratio-section" id="ratioTable"></div>
+    <div class="perf-section" id="perfSection"></div>
     <div class="verdict-section" id="verdictSection"></div>
+  </div>
+
+  <div class="bond-section">
+    <div class="sec-title">// AAA bonds yielding 4%+</div>
+    <div class="bond-controls">
+      Min yield
+      <select id="bondMin" onchange="renderBonds()"><option value="4">4%+</option><option value="4.5">4.5%+</option><option value="5">5%+</option></select>
+      <span>Reference snapshot (mid-2026). Yields move daily, so confirm with your broker.</span>
+    </div>
+    <div id="bondList"></div>
+    <div class="note-box">Heads-up: truly AAA-rated bonds paying 4%+ are rare. U.S. Treasuries are no longer AAA (Moody's cut them to Aa1 in 2025), and only a few corporates (e.g. Microsoft, Johnson &amp; Johnson) hold AAA. Higher yield usually means a longer maturity or a structure with hidden risk, so read each card's notes.</div>
   </div>
 
   <div class="glossary">
@@ -749,7 +785,7 @@
   </div>
 
   <div class="disclaimer">
-    Data provided by Yahoo Finance · For educational purposes only<br>
+    Data provided by Finnhub · For educational purposes only<br>
     Not financial advice · Always do your own research before investing
   </div>
 
@@ -812,6 +848,9 @@ async function fetchRatios(tickers) {
       payout:   pos(d.payout),
       pb:       pos(d.pb,         500),
       roe:      d.roe !== null && isFinite(d.roe) ? d.roe : null,
+      ret5d:    d.ret5d  ?? null,
+      retMtd:   d.retMtd ?? null,
+      ret52w:   d.ret52w ?? null,
     };
   });
   return results;
@@ -924,7 +963,7 @@ function renderResults(tickers, data) {
   html += `<div class="legend-row">
     <span><span class="legend-dot" style="background:var(--green)"></span>Best in group</span>
     <span><span class="legend-dot" style="background:var(--red)"></span>Worst in group</span>
-    <span style="margin-left:auto;color:var(--muted)">Trailing twelve months · via Yahoo Finance</span>
+    <span style="margin-left:auto;color:var(--muted)">Trailing twelve months · via Finnhub</span>
   </div>`;
 
   tableEl.innerHTML = html;
@@ -969,8 +1008,63 @@ function renderResults(tickers, data) {
     <div class="verdict-text">${verdictLines.map(l => `<p style="margin-bottom:8px">${l}</p>`).join('')}</div>`;
 
   document.getElementById('loadingState').style.display = 'none';
+  renderPerformance(tickers, data, 'week');
   document.getElementById('resultsSection').style.display = 'block';
 }
+
+// ---- Best performer: week / month-to-date / year ----
+const PERIODS = {
+  week:  { label:'Week',          key:'ret5d',  note:'last 5 trading days' },
+  month: { label:'Month to date', key:'retMtd', note:'since the first trading day of this month' },
+  year:  { label:'Year',          key:'ret52w', note:'last 52 weeks' }
+};
+function renderPerformance(tickers, data, period) {
+  const el = document.getElementById('perfSection');
+  const P = PERIODS[period];
+  const list = tickers.map(t => ({ t, color: data[t].color, r: data[t][P.key] }));
+  const ranked = list.filter(x => x.r != null && isFinite(x.r)).sort((a,b) => b.r - a.r);
+  const missing = list.filter(x => x.r == null || !isFinite(x.r)).map(x => x.t);
+  const maxAbs = Math.max(1, ...ranked.map(x => Math.abs(x.r)));
+  const seg = Object.keys(PERIODS).map(k => `<button class="${k===period?'on':''}" data-p="${k}">${PERIODS[k].label}</button>`).join('');
+  const rows = ranked.map((x,i) => `
+    <div class="perf-row ${i===0?'best':''}">
+      <span>${i===0?'\u{1F451}':'#'+(i+1)}</span>
+      <strong style="color:${x.color}">${x.t}</strong>
+      <div class="perf-bar"><i style="width:${Math.abs(x.r)/maxAbs*100}%;background:${x.r>=0?'var(--green)':'var(--red)'}"></i></div>
+      <span class="perf-val" style="color:${x.r>=0?'var(--green)':'var(--red)'}">${x.r>=0?'+':''}${x.r.toFixed(1)}%</span>
+    </div>`).join('');
+  el.innerHTML = `<div class="sec-title">// Best performer &middot; ${P.label.toLowerCase()}</div>
+    <div class="seg">${seg}</div>
+    ${rows || '<div class="note-box">Performance data is not available yet for these stocks.</div>'}
+    ${rows && missing.length ? `<div class="note-box">No data for ${missing.join(', ')}.</div>` : ''}
+    <div class="note-box">Price change over the ${P.note}, among the stocks you entered. Past performance does not predict future returns, and last period's winner is often the next period's laggard.</div>`;
+  el.querySelectorAll('.seg button').forEach(b => b.onclick = () => renderPerformance(tickers, data, b.dataset.p));
+}
+
+// ---- AAA bond reference list ----
+const BONDS = [
+  {name:'Janus Henderson AAA CLO ETF (JAAA)', type:'Floating-rate ETF', y:5.0, meta:'Holds AAA tranches of collateralized loan obligations',
+   note:'Yield floats with short-term rates, so it falls when the Fed cuts. AAA here is a structured-credit rating, not a company rating, and price can dip in a credit panic.'},
+  {name:'Microsoft corporate bonds', type:'Corporate, AAA', y:4.1, meta:'Individual bonds via your broker; yield rises with maturity',
+   note:'One of the few AAA corporates. Yield depends on the specific bond and maturity (longer dates pay more but swing more when rates move). Check live quotes.'},
+  {name:'Johnson & Johnson corporate bonds', type:'Corporate, AAA', y:4.2, meta:'Individual bonds via your broker',
+   note:'Another AAA corporate. Pick the maturity first, then read the actual yield-to-maturity.'},
+  {name:'World Bank (IBRD) / supranational bonds', type:'Supranational, AAA', y:4.0, meta:'Often sold in larger lots; check your broker',
+   note:'Very high credit quality, but yields usually sit near Treasuries and retail access is limited.'},
+  {name:'AAA-rated municipal bonds', type:'Municipal, AAA', y:3.8, meta:'Interest typically federal-tax-exempt',
+   note:'Quoted yields are usually under 4% because of the tax break. Tax-exempt income adds little inside an IRA, so these mainly suit taxable accounts.'}
+];
+function renderBonds() {
+  const min = parseFloat(document.getElementById('bondMin').value);
+  const items = BONDS.filter(b => b.y >= min);
+  document.getElementById('bondList').innerHTML = items.length ? items.map(b => `
+    <div class="bond-card">
+      <div><div class="bond-name">${b.name}</div><div class="bond-meta"><span class="badge-aaa">AAA</span>${b.type} &middot; ${b.meta}</div></div>
+      <div class="bond-yield">~${b.y.toFixed(1)}%</div>
+      <div class="bond-note">${b.note}</div>
+    </div>`).join('') : '<div class="note-box">No AAA options in this reference list reach that yield.</div>';
+}
+renderBonds();
 
 async function runComparison() {
   const tickers = getTickers();
