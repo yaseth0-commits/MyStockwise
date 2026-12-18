@@ -30,13 +30,15 @@
   /* Menu */
   .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
   @media(max-width:560px){.menu{grid-template-columns:1fr}}
-  .menu-card{text-align:left;background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:11px 14px;cursor:pointer;font-family:var(--display);color:var(--text);display:flex;gap:11px;align-items:flex-start;transition:border-color .15s,box-shadow .15s}
+  .menu-card{text-align:left;background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:11px 14px;cursor:pointer;font-family:var(--display);color:var(--text);display:flex;gap:11px;align-items:center;transition:border-color .15s,box-shadow .15s}
   .menu-card:hover{border-color:var(--accent);box-shadow:0 2px 10px rgba(11,46,107,.12)}
   .menu-card.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-dim)}
   .menu-num{font-family:var(--mono);font-size:13px;font-weight:600;width:24px;height:24px;border-radius:3px;background:var(--surface2);color:var(--muted2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
   .menu-card.on .menu-num{background:var(--accent);color:#fff}
-  .menu-title{font-size:15px;font-weight:600;margin-bottom:1px}
-  .menu-sub{font-size:12px;color:var(--muted2);line-height:1.5}
+  .menu-title{font-size:15px;font-weight:600;display:inline;margin-right:8px}
+  .menu-sub{font-size:11px;color:var(--muted2);display:inline;white-space:nowrap}
+  .menu-card>span{align-self:center}
+  @media(max-width:700px){.menu-sub{white-space:normal}}
 
   .hero{margin-bottom:14px;animation:fadeUp .5s .05s ease both}
   .hero h1{font-size:clamp(20px,3.2vw,26px);font-weight:600;line-height:1.2;letter-spacing:-.4px;margin-bottom:4px}
@@ -134,6 +136,21 @@
   #bvTabs button.on{color:#fff;background:linear-gradient(#1A4590,#0B2E6B);border:1px solid #061D47;border-bottom:1px solid #061D47;
     box-shadow:inset 0 3px 5px rgba(0,0,0,.35), 0 1px 0 #fff;transform:translateY(2px)}
   @media(max-width:600px){#bvTabs button{padding:9px 10px;font-size:12.5px;flex:1}}
+  .eps-section{background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:14px;margin-bottom:16px}
+  .eps-title{font-size:15px;font-weight:600;margin-bottom:2px}
+  .eps-sub{font-family:var(--mono);font-size:10.5px;color:var(--muted2);margin-bottom:10px}
+  .eps-in textarea{width:100%;min-height:92px;font-family:var(--mono);font-size:11px;border:1px solid var(--border2);border-radius:3px;padding:8px;background:var(--bg);color:var(--text);resize:vertical}
+  .eps-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-family:var(--mono);font-size:11px;color:var(--muted2)}
+  .eps-row input{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);border-radius:3px;padding:6px 8px;background:var(--bg);color:var(--text);min-width:200px}
+  .eps-row button{font-family:var(--mono);font-size:12px;font-weight:600;background:var(--accent);color:#fff;border:none;border-radius:3px;padding:7px 14px;cursor:pointer}
+  .eps-row button.ghost{background:none;color:var(--muted2);border:1px solid var(--border2);font-weight:400}
+  .eps-tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;margin-top:12px}
+  .eps-tbl th{text-align:right;font-weight:500;color:var(--muted2);font-size:10.5px;padding:6px 8px;border-bottom:1px solid var(--border2)}
+  .eps-tbl th:first-child,.eps-tbl td:first-child{text-align:left}
+  .eps-tbl td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--border)}
+  .eps-tbl td.best{color:var(--green);font-weight:600}.eps-tbl td.neg{color:var(--red)}
+  .eps-cv{position:relative;height:260px;margin-top:14px}
+  .eps-wrap{overflow-x:auto}
   .seg{display:inline-flex;background:var(--surface2);border:1px solid var(--border2);border-radius:3px;padding:2px;margin-bottom:10px}
   .seg button{font-family:var(--mono);font-size:11px;background:none;border:none;color:var(--muted2);padding:6px 14px;border-radius:2px;cursor:pointer}
   .seg button.on{background:var(--accent);color:#fff;font-weight:600}
@@ -214,11 +231,11 @@
   <nav class="menu" aria-label="Choose a tool">
     <button class="menu-card on" id="menuStocks" onclick="showView('stocks')">
       <span class="menu-num">1</span>
-      <span><div class="menu-title">Compare stocks</div><div class="menu-sub">Ratios and best performer.</div></span>
+      <span><div class="menu-title">Compare stocks</div><div class="menu-sub">Performance &amp; ratios</div></span>
     </button>
     <button class="menu-card" id="menuBonds" onclick="showView('bonds')">
       <span class="menu-num">2</span>
-      <span><div class="menu-title">Find best high-yield bonds</div><div class="menu-sub">AAA and AA ideas by yield.</div></span>
+      <span><div class="menu-title">Find bonds to suit you</div><div class="menu-sub">AAA &amp; AA ideas</div></span>
     </button>
   </nav>
 
@@ -258,6 +275,7 @@
     <div class="perf-section" id="perfSection"></div>
     <div class="ticker-cards" id="tickerCards"></div>
     <div class="ratio-section" id="ratioTable"></div>
+    <div class="eps-section" id="epsSection"></div>
   </div>
 
   <div id="chartView" style="display:none">
@@ -311,7 +329,7 @@
 
   <div id="viewBonds" style="display:none">
     <section class="hero">
-      <h1>Find the <span>best high-yield bonds.</span></h1>
+      <h1>Find bonds <span>to suit you.</span></h1>
     </section>
     <div class="bond-controls">
       <label>Yield
@@ -442,6 +460,7 @@ function scoreStock(ticker, data, tickers) {
 
 function renderResults(tickers, data) {
   swState = { tickers, data }; swHistory = null; swHistoryKey = '';
+  setTimeout(renderEps, 0);
   // Score each ticker
   const scores = {};
   tickers.forEach(t => { scores[t] = scoreStock(t, data, tickers); });
@@ -565,6 +584,65 @@ function renderPerformance(tickers, data, period) {
   document.getElementById('openCompare').onclick = () => openCompare(period);
 }
 
+
+// ---- EPS outlook: actual and analyst-estimate EPS (entered by the user, e.g. from BofA Global Research in Merrill) ----
+let epsChart = null;
+function epsLoad() { try { return JSON.parse(localStorage.getItem('sw_eps') || '{}'); } catch (e) { return {}; } }
+function epsSave(o) { try { localStorage.setItem('sw_eps', JSON.stringify(o)); } catch (e) {} }
+const EPS_ROWS = [ ['cy', /current\s+year/i], ['ny', /next\s+year/i] ];
+function epsParse(text, cols) {
+  const out = {}; let n = 0;
+  text.split(/\r?\n/).forEach(line => {
+    const row = EPS_ROWS.find(r => r[1].test(line)); if (!row) return;
+    const nums = (line.replace(row[1], ' ').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    nums.forEach((v, j) => { if (cols[j]) { (out[cols[j]] = out[cols[j]] || {})[row[0]] = v; n++; } });
+  });
+  return { out, n };
+}
+const pctG = (a, b) => (a != null && b != null && a > 0) ? (b - a) / a * 100 : null;
+const gTxt = g => g == null ? 'n/a' : (g >= 0 ? '+' : '') + g.toFixed(1) + '%';
+function renderEps() {
+  const box = document.getElementById('epsSection'); if (!box) return;
+  if (epsChart) { epsChart.destroy(); epsChart = null; }
+  const tickers = (swState.tickers || []).filter(t => swState.data[t] && !swState.data[t].error);
+  if (!tickers.length) { box.innerHTML = ''; return; }
+  const store = epsLoad(), have = tickers.filter(t => store[t] && (store[t].cy != null || store[t].ny != null));
+  const colsDefault = tickers.join(', ');
+  let html = `<div class="eps-title">EPS outlook</div><div class="eps-sub">Earnings per share estimates for this year and next year. You enter the numbers; they are not fetched.</div>
+    <details class="eps-in" ${have.length ? '' : 'open'}><summary style="cursor:pointer;font-size:12px;color:var(--accent);font-weight:600">${have.length ? 'Edit or paste new numbers' : 'Paste your EPS rows'}</summary>
+      <textarea id="epsText" placeholder="BofA Global Research EPS Estimate Current Year&#9;2.26&#9;2.95&#9;17.95&#9;1.74&#10;BofA Global Research EPS Estimate Next Year&#9;2.55&#9;4.28&#9;20.50&#9;1.62"></textarea>
+      <div class="eps-row"><span>Columns, left to right, are:</span><input id="epsCols" value="${colsDefault}" aria-label="Tickers for the pasted columns"><button id="epsGo">Show outlook</button><button class="ghost" id="epsClear">Clear</button></div>
+      <div class="eps-sub" id="epsMsg">Check that the ticker order matches the order of your pasted columns.</div></details>`;
+  if (have.length) {
+    const rows = have.map(t => ({ t, e: store[t], g: pctG(store[t].cy, store[t].ny) }));
+    const best = Math.max(...rows.map(r => r.g == null ? -1e9 : r.g));
+    const num = v => v == null ? '&mdash;' : v.toFixed(2);
+    html += `<div class="eps-wrap"><table class="eps-tbl"><thead><tr><th>Stock</th><th>Current yr EPS</th><th>Next yr EPS</th><th>Growth</th></tr></thead><tbody>` +
+      rows.map(r => `<tr><td><b style="color:${swState.data[r.t].color}">${r.t}</b></td><td>${num(r.e.cy)}</td><td>${num(r.e.ny)}</td>
+        <td class="${r.g === best && r.g != null ? 'best' : (r.g != null && r.g < 0 ? 'neg' : '')}">${gTxt(r.g)}${r.g === best && r.g != null ? ' &#128081;' : ''}</td></tr>`).join('') +
+      `</tbody></table></div><div class="eps-cv"><canvas id="epsCv"></canvas></div>
+      <div class="eps-sub" style="margin-top:8px">Growth is next year's estimate vs this year's. Analyst estimates change and can be wrong. Educational only, not advice.</div>`;
+  }
+  box.innerHTML = html;
+  const go = document.getElementById('epsGo');
+  go.onclick = () => {
+    const cols = document.getElementById('epsCols').value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+    const { out, n } = epsParse(document.getElementById('epsText').value, cols);
+    if (!n) { document.getElementById('epsMsg').textContent = 'No EPS rows found. Paste lines that start with the EPS label, then numbers.'; return; }
+    const s = epsLoad(); Object.keys(out).forEach(k => { s[k] = Object.assign(s[k] || {}, out[k]); }); epsSave(s); renderEps();
+  };
+  document.getElementById('epsClear').onclick = () => { epsSave({}); renderEps(); };
+  if (have.length && typeof Chart !== 'undefined') {
+    const rows = have.map(t => ({ t, g: pctG(store[t].cy, store[t].ny) }));
+    epsChart = new Chart(document.getElementById('epsCv'), { type:'bar', data:{ labels: rows.map(r => r.t), datasets:[
+      { label:'Next year vs this year', data: rows.map(r => r.g), backgroundColor: rows.map(r => swState.data[r.t].color) } ]},
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c => 'Growth: ' + gTxt(c.parsed.y)}}, title:{display:true,text:'Expected EPS growth, next year vs this year',font:{size:12}} },
+        scales:{ y:{ticks:{callback:v => v + '%'},grid:{color:'rgba(11,46,107,.10)'}}, x:{grid:{display:false}} } },
+      plugins:[{ id:'gl', afterDatasetsDraw(ch){ const c=ch.ctx; c.save(); c.font='600 10px IBM Plex Mono, monospace'; c.textAlign='center'; c.fillStyle='#161616';
+        ch.data.datasets.forEach((ds,di) => ch.getDatasetMeta(di).data.forEach((bar,i) => { const v = ds.data[i]; if (v == null) return; c.fillText(gTxt(v), bar.x, v >= 0 ? bar.y - 5 : bar.y + 12); })); c.restore(); } }] });
+  }
+}
+
 // ---- AAA bond reference list ----
 const BONDS = [
   {name:'Janus Henderson AAA CLO ETF (JAAA)', rating:'AAA', type:'Floating-rate ETF', y:5.0, meta:'Holds AAA tranches of collateralized loan obligations',
@@ -645,17 +723,32 @@ function renderBondVisual() {
   } else {
     const N = bvRungs, y = avg / 100, labels = [], intr = [], H = bvReinvest ? 10 : N;
     for (let k = 1; k <= H; k++) { labels.push('Yr ' + k); intr.push(Math.round(bvReinvest ? bvAmt * y : bvAmt * (N-k+1)/N * y)); }
-    const totalInt = intr.reduce((a,b) => a + b, 0);
+    const totalInt = intr.reduce((a,b) => a + b, 0); let run = 0; const cum = intr.map(v => (run += v));
     const head = bvReinvest
-      ? `Split ${money(bvAmt)} into <b>${N} bonds</b> maturing 1 to ${N} years out. Each year one matures and you roll its <b>${money(bvAmt/N)}</b> into a new ${N}-year bond, so income stays steady.`
-      : `Split ${money(bvAmt)} into <b>${N} bonds</b> maturing 1 to ${N} years out. Each year one matures and you <b>spend</b> its ${money(bvAmt/N)}, so interest shrinks as less money is invested.`;
+      ? `Split ${money(bvAmt)} into <b>${N} bonds</b> maturing 1 to ${N} years out. Each year one matures and you roll its <b>${money(bvAmt/N)}</b> into a new ${N}-year bond, so income stays steady at about <b>${money(intr[0])}</b> a year, <b>${money(totalInt)}</b> over ${H} years.`
+      : `Split ${money(bvAmt)} into <b>${N} bonds</b> maturing 1 to ${N} years out. Each year one matures and you <b>spend</b> its ${money(bvAmt/N)}, so interest shrinks as less money is invested. Year 1 earns about <b>${money(intr[0])}</b> from all ${N} bonds.`;
     box.insertAdjacentHTML('afterbegin', `<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="seg" id="bvRungs" style="margin-bottom:8px"><button data-n="5" class="${N===5?'on':''}">5 rungs</button><button data-n="10" class="${N===10?'on':''}">10 rungs</button></div><div class="seg" id="bvRe" style="margin-bottom:8px"><button data-r="1" class="${bvReinvest?'on':''}">Reinvest the cash back</button><button data-r="0" class="${bvReinvest?'':'on'}">Spend the cash back</button></div></div><div class="bv-head">${head}</div>`);
-    bondChart = new Chart(document.getElementById('bondCv'), { type:'bar', data:{ labels, datasets:[
-      { label:'Interest earned that year', data:intr, backgroundColor:'#009D9A' } ]},
-      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c => 'Interest: ' + money(c.parsed.y)}} },
-        scales:{ x:{grid:{display:false}}, y:{beginAtZero:true,ticks:{callback:v => '$' + (v>=1000 ? (v/1000)+'K' : v)},grid:{color:grid}} } },
-      plugins:[{ id:'lbl', afterDatasetsDraw(ch){ const c=ch.ctx; c.save(); c.fillStyle='#0B2E6B'; c.font='600 11px IBM Plex Mono, monospace'; c.textAlign='center';
-        ch.getDatasetMeta(0).data.forEach((bar,i)=>c.fillText(money(ch.data.datasets[0].data[i]), bar.x, bar.y-6)); c.restore(); } }] });
+    const mix = f => { const A=[11,46,107], B=[0,157,154]; return 'rgb(' + A.map((v,i) => Math.round(v + (B[i]-v)*f)).join(',') + ')'; };
+    const fmtK = v => '$' + (v>=1000 ? (v/1000)+'K' : v);
+    let ds, scales;
+    if (bvReinvest) {
+      ds = [{ type:'bar', label:'Interest earned that year', data:intr, backgroundColor:'#009D9A', yAxisID:'y' },
+            { type:'line', label:'Total interest so far', data:cum, borderColor:'#0B2E6B', backgroundColor:'#0B2E6B', borderWidth:3, pointRadius:3, yAxisID:'y2' }];
+      scales = { x:{grid:{display:false}},
+        y:{beginAtZero:true,title:{display:true,text:'Per year',font:{size:10}},ticks:{callback:fmtK},grid:{color:grid}},
+        y2:{position:'right',beginAtZero:true,title:{display:true,text:'Total so far',font:{size:10}},ticks:{callback:fmtK},grid:{display:false}} };
+    } else {
+      // stacked: one segment per bond; a bond stops paying interest once it matures and you spend the cash
+      ds = Array.from({length:N}, (_,i) => ({ type:'bar', label:'Bond maturing in yr ' + (i+1),
+        data: labels.map((_,k) => (k <= i ? Math.round(bvAmt / N * y) : 0)),
+        backgroundColor: mix(N === 1 ? 0 : i/(N-1)), stack:'s', borderColor:'#FAF7F0', borderWidth:1 }));
+      scales = { x:{stacked:true,grid:{display:false}}, y:{stacked:true,beginAtZero:true,ticks:{callback:fmtK},grid:{color:grid}} };
+    }
+    bondChart = new Chart(document.getElementById('bondCv'), { data:{ labels, datasets:ds },
+      options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+        plugins:{ legend:{display:bvReinvest || N <= 5,position:'bottom',labels:{boxWidth:12,font:{size:11}}},
+          tooltip:{callbacks:{label:c => c.parsed.y ? c.dataset.label + ': ' + money(c.parsed.y) : null, footer:items => bvReinvest ? '' : 'Year total: ' + money(items.reduce((s,i) => s + i.parsed.y, 0))}} },
+        scales } });
     document.getElementById('bvRe').querySelectorAll('button').forEach(b => b.onclick = () => { bvReinvest = b.dataset.r === '1'; renderBondVisual(); });
     document.getElementById('bvRungs').querySelectorAll('button').forEach(b => b.onclick = () => { bvRungs = +b.dataset.n; renderBondVisual(); });
     note.textContent = bvReinvest
