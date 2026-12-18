@@ -620,9 +620,10 @@ function renderEps() {
     else if (a && !a.error && (a.cy != null || a.ny != null)) store[t] = Object.assign({}, a, { src:'Yahoo' });
   });
   const have = tickers.filter(t => store[t]);
+  const missing = epsAutoState === 'done' ? tickers.filter(t => !store[t]) : [];
   const colsDefault = tickers.join(', ');
   let html = `<div class="eps-title">EPS outlook</div><div class="eps-sub">Analyst consensus EPS for this year and next year, loaded automatically from Yahoo Finance. You can override with your own numbers.</div>
-    ${epsAutoState === 'loading' ? '<div class="eps-sub">Loading estimates&hellip;</div>' : ''}${epsAutoState === 'failed' && !have.length ? '<div class="eps-sub" style="color:var(--red)">Could not load estimates automatically. You can paste them below instead.</div>' : ''}
+    ${epsAutoState === 'loading' ? '<div class="eps-sub">Loading estimates&hellip;</div>' : ''}${(epsAutoState === 'done' && !have.length) ? '<div class="eps-sub" style="color:var(--red)">No estimates returned for: ' + missing.map(m => m + (epsAuto[m] && epsAuto[m].error ? ' (' + epsAuto[m].error + ')' : '')).join(', ') + '</div>' : ''}${epsAutoState === 'failed' && !have.length ? '<div class="eps-sub" style="color:var(--red)">Could not load estimates automatically. You can paste them below instead.</div>' : ''}
     <details class="eps-in" ${(epsAutoState === 'failed' && !have.length) ? 'open' : ''}><summary style="cursor:pointer;font-size:12px;color:var(--accent);font-weight:600">Use your own numbers instead (optional)</summary>
       <textarea id="epsText" placeholder="BofA Global Research EPS Estimate Current Year&#9;2.26&#9;2.95&#9;17.95&#9;1.74&#10;BofA Global Research EPS Estimate Next Year&#9;2.55&#9;4.28&#9;20.50&#9;1.62"></textarea>
       <div class="eps-row"><span>Columns, left to right, are:</span><input id="epsCols" value="${colsDefault}" aria-label="Tickers for the pasted columns"><button id="epsGo">Show outlook</button><button class="ghost" id="epsClear">Clear</button></div>
@@ -635,6 +636,7 @@ function renderEps() {
       rows.map(r => `<tr><td><b style="color:${swState.data[r.t].color}">${r.t}</b> <span style="font-size:9px;color:var(--muted)">${r.e.src === 'Yahoo' ? '' : '(yours)'}</span></td><td>${num(r.e.cy)}</td><td>${num(r.e.ny)}</td>
         <td class="${r.g === best && r.g != null ? 'best' : (r.g != null && r.g < 0 ? 'neg' : '')}">${gTxt(r.g)}${r.g === best && r.g != null ? ' &#128081;' : ''}</td></tr>`).join('') +
       `</tbody></table></div><div class="eps-cv"><canvas id="epsCv"></canvas></div>
+      ${missing.length ? `<div class="eps-sub" style="margin-top:8px;color:var(--red)">No estimate returned for: ${missing.map(m => m + (epsAuto[m] && epsAuto[m].error ? ' (' + epsAuto[m].error + ')' : '')).join(', ')}</div>` : ''}
       <div class="eps-sub" style="margin-top:8px">Source: Yahoo Finance analyst consensus (free, unofficial). Growth is next year's estimate vs this year's. Estimates change and can be wrong. Educational only, not advice.</div>`;
   }
   box.innerHTML = html;
