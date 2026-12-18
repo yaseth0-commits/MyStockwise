@@ -586,7 +586,7 @@ function renderPerformance(tickers, data, period) {
 
 
 // ---- EPS outlook: actual and analyst-estimate EPS (entered by the user, e.g. from BofA Global Research in Merrill) ----
-let epsChart = null;
+let epsChart = null, epsAuto = {}, epsAutoKey = '', epsAutoState = '';
 function epsLoad() { try { return JSON.parse(localStorage.getItem('sw_eps') || '{}'); } catch (e) { return {}; } }
 function epsSave(o) { try { localStorage.setItem('sw_eps', JSON.stringify(o)); } catch (e) {} }
 const EPS_ROWS = [ ['cy', /current\s+year/i], ['ny', /next\s+year/i] ];
@@ -606,10 +606,24 @@ function renderEps() {
   if (epsChart) { epsChart.destroy(); epsChart = null; }
   const tickers = (swState.tickers || []).filter(t => swState.data[t] && !swState.data[t].error);
   if (!tickers.length) { box.innerHTML = ''; return; }
-  const store = epsLoad(), have = tickers.filter(t => store[t] && (store[t].cy != null || store[t].ny != null));
+  const manual = epsLoad();
+  const key = tickers.join(',');
+  if (epsAutoKey !== key) {            // fetch consensus estimates through the Worker, once per set of tickers
+    epsAutoKey = key; epsAuto = {}; epsAutoState = 'loading';
+    fetch(`${WORKER_URL}/eps?tickers=${encodeURIComponent(key)}`).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+      if (epsAutoKey !== key) return; if (d.error) throw 0; epsAuto = d; epsAutoState = 'done'; renderEps();
+    }).catch(() => { if (epsAutoKey !== key) return; epsAutoState = 'failed'; renderEps(); });
+  }
+  const store = {}; tickers.forEach(t => {
+    const m = manual[t], a = epsAuto[t];
+    if (m && (m.cy != null || m.ny != null)) store[t] = Object.assign({}, m, { src:'your numbers' });
+    else if (a && !a.error && (a.cy != null || a.ny != null)) store[t] = Object.assign({}, a, { src:'Yahoo' });
+  });
+  const have = tickers.filter(t => store[t]);
   const colsDefault = tickers.join(', ');
-  let html = `<div class="eps-title">EPS outlook</div><div class="eps-sub">Earnings per share estimates for this year and next year. You enter the numbers; they are not fetched.</div>
-    <details class="eps-in" ${have.length ? '' : 'open'}><summary style="cursor:pointer;font-size:12px;color:var(--accent);font-weight:600">${have.length ? 'Edit or paste new numbers' : 'Paste your EPS rows'}</summary>
+  let html = `<div class="eps-title">EPS outlook</div><div class="eps-sub">Analyst consensus EPS for this year and next year, loaded automatically from Yahoo Finance. You can override with your own numbers.</div>
+    ${epsAutoState === 'loading' ? '<div class="eps-sub">Loading estimates&hellip;</div>' : ''}${epsAutoState === 'failed' && !have.length ? '<div class="eps-sub" style="color:var(--red)">Could not load estimates automatically. You can paste them below instead.</div>' : ''}
+    <details class="eps-in" ${(epsAutoState === 'failed' && !have.length) ? 'open' : ''}><summary style="cursor:pointer;font-size:12px;color:var(--accent);font-weight:600">Use your own numbers instead (optional)</summary>
       <textarea id="epsText" placeholder="BofA Global Research EPS Estimate Current Year&#9;2.26&#9;2.95&#9;17.95&#9;1.74&#10;BofA Global Research EPS Estimate Next Year&#9;2.55&#9;4.28&#9;20.50&#9;1.62"></textarea>
       <div class="eps-row"><span>Columns, left to right, are:</span><input id="epsCols" value="${colsDefault}" aria-label="Tickers for the pasted columns"><button id="epsGo">Show outlook</button><button class="ghost" id="epsClear">Clear</button></div>
       <div class="eps-sub" id="epsMsg">Check that the ticker order matches the order of your pasted columns.</div></details>`;
@@ -618,10 +632,10 @@ function renderEps() {
     const best = Math.max(...rows.map(r => r.g == null ? -1e9 : r.g));
     const num = v => v == null ? '&mdash;' : v.toFixed(2);
     html += `<div class="eps-wrap"><table class="eps-tbl"><thead><tr><th>Stock</th><th>Current yr EPS</th><th>Next yr EPS</th><th>Growth</th></tr></thead><tbody>` +
-      rows.map(r => `<tr><td><b style="color:${swState.data[r.t].color}">${r.t}</b></td><td>${num(r.e.cy)}</td><td>${num(r.e.ny)}</td>
+      rows.map(r => `<tr><td><b style="color:${swState.data[r.t].color}">${r.t}</b> <span style="font-size:9px;color:var(--muted)">${r.e.src === 'Yahoo' ? '' : '(yours)'}</span></td><td>${num(r.e.cy)}</td><td>${num(r.e.ny)}</td>
         <td class="${r.g === best && r.g != null ? 'best' : (r.g != null && r.g < 0 ? 'neg' : '')}">${gTxt(r.g)}${r.g === best && r.g != null ? ' &#128081;' : ''}</td></tr>`).join('') +
       `</tbody></table></div><div class="eps-cv"><canvas id="epsCv"></canvas></div>
-      <div class="eps-sub" style="margin-top:8px">Growth is next year's estimate vs this year's. Analyst estimates change and can be wrong. Educational only, not advice.</div>`;
+      <div class="eps-sub" style="margin-top:8px">Source: Yahoo Finance analyst consensus (free, unofficial). Growth is next year's estimate vs this year's. Estimates change and can be wrong. Educational only, not advice.</div>`;
   }
   box.innerHTML = html;
   const go = document.getElementById('epsGo');
@@ -902,7 +916,7 @@ async function openCompare(win) {
     if (chartLib(box)) swCharts.push(new Chart(box.querySelector('canvas'), { type:'line',
       data:{ labels: cut[0].t.map(x => fmtDate(x, win)), datasets: sets },
       options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
-        plugins:{ legend:{ position:'bottom', labels:{ usePointStyle:true, boxWidth:8 } }, tooltip:{ callbacks:{ label:c => c.dataset.label + ' ' + pctStr(c.parsed.y) } } },
+        plugins:{ legend:{ position:'bottom', labels:{ usePointStyle:true, boxWidth:8, boxHeight:10.2 } }, tooltip:{ callbacks:{ label:c => c.dataset.label + ' ' + pctStr(c.parsed.y) } } },
         scales:{ x:{ ticks:{ maxTicksLimit:8, maxRotation:0 }, grid:{ display:false } }, y:{ ticks:{ callback:v => v + '%' }, grid:{ color:'#E6E0D2' } } } } }));
   } else {
     const key = { week:'ret5d', month:'retMtd', year:'ret52w' }[win];
